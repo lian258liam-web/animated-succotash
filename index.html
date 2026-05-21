@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rawi Reader Pro | قارئ راوي الاحترافي</title>
+    
+    <!-- 📱 كود مدمج لملف التثبيت (Manifest) لتنشيط ميزة التطبيق على الجوال -->
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Rawi%20Reader%20Pro%22,%22short_name%22:%22%D8%B1%D8%A7%D9%81%D9%8A%20PRO%22,%22description%22:%22%D9%82%D8%A7%D8%B1%D8%A1%20%D8%A7%D9%84%D8%B1%D9%85%D8%A7%D9%8A%D8%A7%D8%AA%20%D9%88%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%86%D8%AF%D8%A7%D8%AA%22,%22start_url%22:%22.%2Findex.html%22,%22display%22:%22standalone%22,%22background_color%22:%22%230B0F19%22,%22theme_color%22:%22%230B0F19%22,%22orientation%22:%22portrait-primary%22,%22dir%22:%22rtl%22,%22lang%22:%22ar%22,%22icons%22:[{%22src%22:%22https:%2F%2Fcdn-icons-png.flaticon.com%2F512%2F3145%2F3145765.png%22,%22sizes%22:%22192x192%22,%22type%22:%22image%252Fpng%22,%22purpose%22:%22any%20maskable%22},{%22src%22:%22https:%2F%2Fcdn-icons-png.flaticon.com%2F512%2F3145%2F3145765.png%22,%22sizes%22:%22512x512%22,%22type%22:%22image%252Fpng%22,%22purpose%22:%22any%20maskable%22}]}">
+    
+    <meta name="theme-color" content="#0B0F19">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3145/3145765.png">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- مكتبات معالجة الملفات الرسمية المستقرة -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+            background-color: #0B0F19;
+            color: #F3F4F6;
+            user-select: none;
+        }
+        .glass-effect {
+            background: rgba(20, 27, 45, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .book-cover-gradient { 
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); 
+        }
+        .hide-tools #reader-nav { transform: translateY(-100%); opacity: 0; }
+        .hide-tools #reader-footer { transform: translateY(100%); opacity: 0; }
+        #reader-nav, #reader-footer { transition: all 0.3s ease; }
+    </style>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+    </script>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+    <input type="file" id="file-uploader" accept=".pdf,.txt,.md,.html,.docx,.epub" class="hidden" onchange="handleFileImport(event)">
+
+    <!-- App Wrapper -->
+    <div class="min-h-screen flex flex-col pb-20 md:pb-0 md:pr-64">
+
+        <!-- Sidebar (Desktop) -->
+        <aside class="fixed inset-y-0 right-0 z-40 w-64 hidden md:flex flex-col glass-effect border-l border-slate-800">
+            <div class="p-6 flex items-center gap-3 border-b border-slate-800/60">
+                <div class="w-10 h-10 bg-sky-500 rounded-xl flex items-center justify-center shadow-lg shadow-sky-500/20">
+                    <i class="fa-solid fa-book-open text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold bg-gradient-to-l from-white to-slate-400 bg-clip-text text-transparent font-ibm">راوي | Rawi</h1>
+                    <span class="text-xs text-sky-400/80 font-medium block">القارئ الذكي PRO</span>
+                </div>
+            </div>
+            <nav class="flex-1 p-4 space-y-1.5">
+                <button onclick="switchTab('library')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-sky-400 bg-sky-500/10 border-r-4 border-sky-500">
+                    <i class="fa-solid fa-layer-group w-5"></i> المكتبة الرقمية
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Bottom Nav (Mobile) -->
+        <nav class="fixed bottom-0 inset-x-0 z-40 md:hidden glass-effect border-t border-slate-800 flex justify-around items-center py-2 px-4 shadow-xl">
+            <button onclick="switchTab('library')" class="flex flex-col items-center gap-1 p-2 text-sky-400">
+                <i class="fa-solid fa-layer-group text-base"></i><span class="text-[10px]">المكتبة</span>
+            </button>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-4 md:p-8 overflow-y-auto z-10">
+            <section id="view-library" class="space-y-8">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white mb-1">مكتبتك الرقمية الآمنة</h2>
+                        <p class="text-xs text-slate-400">ملفاتك مخزنة محليًا بالكامل وتعمل مع الأغلفة والصور بدون إنترنت.</p>
+                    </div>
+                    <button onclick="triggerFilePicker()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-5 py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-600/20">
+                        <i class="fa-solid fa-file-import"></i>
+                        <span>استدعاء ملف جديد</span>
+                    </button>
+                </div>
+
+                <!-- واجهة خالية من الكتب -->
+                <div id="empty-state" class="text-center py-20 border-2 border-dashed border-slate-800 rounded-3xl bg-slate-900/20">
+                    <i class="fa-solid fa-folder-open text-5xl text-slate-600 mb-4 block"></i>
+                    <h3 class="text-base font-bold text-slate-300 mb-1">لا توجد كتب حالياً</h3>
+                    <p class="text-xs text-slate-500 mb-6">اضغط على الزر بالأعلى لاستيراد كتبك المفضلة بالأغلفة والصور.</p>
+                </div>
+
+                <!-- شبكة عرض الكتب -->
+                <div id="real-library-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 hidden"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 📖 واجهة القراءة الكاملة لدعم الصور والنصوص -->
+    <div id="premium-reader" class="fixed inset-0 bg-[#0B0F19] hidden flex-col z-50">
+        <header id="reader-nav" class="fixed top-0 inset-x-0 h-16 glass-effect border-b border-slate-800 px-4 flex items-center justify-between z-50">
+            <div class="flex items-center gap-3">
+                <button onclick="closeReaderMode()" class="w-10 h-10 rounded-xl hover:bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white transition-colors">
+                    <i class="fa-solid fa-arrow-right text-base"></i>
+                </button>
+                <h3 id="reader-current-title" class="text-sm font-bold text-white truncate max-w-[180px] sm:max-w-xs">اسم المستند</h3>
+            </div>
+            <button onclick="toggleControlPanel()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 text-xs font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-sliders"></i><span>الخط</span>
+            </button>
+        </header>
+
+        <div id="reader-content-area" onclick="handleReaderClick(event)" class="flex-1 overflow-y-auto px-6 py-24 sm:px-12 md:px-24 lg:px-48 xl:px-64 w-full max-w-7xl mx-auto">
+            <div id="reader-loading-spinner" class="hidden text-center py-20">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-sky-500 mb-3"></div>
+                <p class="text-xs text-slate-400">جاري استخراج النصوص والصور المضمنة للرواية...</p>
+            </div>
+            <article id="text-body" class="text-lg leading-relaxed text-slate-200 font-cairo text-justify space-y-6 select-text flex flex-col items-center"></article>
+        </div>
+
+        <!-- لوحة التحكم في الخط -->
+        <div id="control-hud" class="fixed left-4 top-20 z-50 w-72 glass-effect rounded-2xl p-4 border border-slate-800 shadow-2xl hidden">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2 mb-3">
+                <h4 class="text-xs font-bold text-slate-400">حجم الخط</h4>
+                <button onclick="toggleControlPanel()" class="text-slate-500 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="adjustFontSize(-2)" class="w-8 h-8 rounded bg-slate-900 border border-slate-800 flex items-center justify-center text-white">-</button>
+                <span id="font-size-val" class="flex-1 text-center text-sky-400 font-bold text-sm">18px</span>
+                <button onclick="adjustFontSize(2)" class="w-8 h-8 rounded bg-slate-900 border border-slate-800 flex items-center justify-center text-white">+</button>
+            </div>
+        </div>
+
+        <footer id="reader-footer" class="fixed bottom-0 inset-x-0 h-12 glass-effect border-t border-slate-800 px-6 flex items-center justify-between text-xs text-slate-400">
+            <div id="reader-page-counter">حالة المستند: <span class="text-white font-bold" id="total-pages-span">جاهز بالكامل</span></div>
+        </footer>
+    </div>
+
+    <!-- Canvas مخفي لتوليد أغلفة ملفات الـ PDF -->
+    <canvas id="pdf-hidden-canvas" class="hidden"></canvas>
+
+    <script>
+        let importedFilesDatabase = [];
+        let currentFontSize = 18;
+        let db;
+
+        function initDatabase() {
+            const request = indexedDB.open("RawiReaderStandardDB", 1);
+            request.onupgradeneeded = function(event) {
+                const database = event.target.result;
+                if (!database.objectStoreNames.contains("books")) {
+                    database.createObjectStore("books", { keyPath: "id" });
+                }
+            };
+            request.onsuccess = function(event) {
+                db = event.target.result;
+                loadBooksFromStorage();
+            };
+            request.onerror = function() { alert("تعذر تشغيل التخزين المحلي."); };
+        }
+
+        function loadBooksFromStorage() {
+            if (!db) return;
+            const transaction = db.transaction(["books"], "readonly");
+            const store = transaction.objectStore("books");
+            const getAllRequest = store.getAll();
+            getAllRequest.onsuccess = function() {
+                importedFilesDatabase = getAllRequest.result || [];
+                renderLibrary();
+            };
+        }
+
+        function triggerFilePicker() { document.getElementById('file-uploader').click(); }
+
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const extension = file.name.split('.').pop().toLowerCase();
+            const cleanTitle = file.name.replace(/\.[^/.]+$/, ""); 
+
+            const fileData = {
+                id: 'book_' + Date.now(),
+                name: file.name,
+                cleanTitle: cleanTitle,
+                size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
+                type: extension.toUpperCase(),
+                fileBlob: file,
+                coverUrl: null 
+            };
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const arrayBuffer = e.target.result;
+
+                if (fileData.type === 'PDF') {
+                    try {
+                        const pdf = await pdfjsLib.getDocument({data: new Uint8Array(arrayBuffer)}).promise;
+                        const page = await pdf.getPage(1);
+                        const canvas = document.getElementById('pdf-hidden-canvas');
+                        const context = canvas.getContext('2d');
+                        const viewport = page.getViewport({ scale: 0.5 });
+                        canvas.height = viewport.height;
+                        canvas.width = viewport.width;
+                        
+                        await page.render({ canvasContext: context, viewport: viewport }).promise;
+                        fileData.coverUrl = canvas.toDataURL('image/jpeg');
+                    } catch(err) { console.log("تعذر إنشاء غلاف للـ PDF"); }
+                } 
+                else if (fileData.type === 'EPUB') {
+                    try {
+                        const zip = await JSZip.loadAsync(arrayBuffer);
+                        let firstImageFile = null;
+                        let coverFile = null;
+
+                        const paths = Object.keys(zip.files);
+                        for (let path of paths) {
+                            if (path.endsWith('.jpg') || path.endsWith('.png') || path.endsWith('.jpeg') || path.endsWith('.webp')) {
+                                if (!firstImageFile) firstImageFile = zip.files[path];
+                                if (path.toLowerCase().includes('cover') || path.toLowerCase().includes('thumb')) {
+                                    coverFile = zip.files[path];
+                                    break;
+                                }
+                            }
+                        }
+
+                        const finalCoverFile = coverFile || firstImageFile;
+                        if(finalCoverFile) {
+                            const base64 = await finalCoverFile.async("base64");
+                            fileData.coverUrl = `data:image/jpeg;base64,${base64}`;
+                        }
+                    } catch(err) { console.log("تعذر استخراج غلاف الـ EPUB"); }
+                }
+
+                const transaction = db.transaction(["books"], "readwrite");
+                const store = transaction.objectStore("books");
+                store.put(fileData).onsuccess = function() {
+                    importedFilesDatabase.push(fileData);
+                    renderLibrary();
+                };
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = ''; 
+        }
+
+        function renderLibrary() {
+            const emptyState = document.getElementById('empty-state');
+            const grid = document.getElementById('real-library-grid');
+
+            if (importedFilesDatabase.length === 0) {
+                emptyState.classList.remove('hidden');
+                grid.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.classList.remove('hidden');
+            grid.innerHTML = ''; 
+
+            importedFilesDatabase.forEach(book => {
+                let badgeColor = "bg-sky-500/20 text-sky-400 border-sky-500/30";
+                if(book.type === "PDF") badgeColor = "bg-red-500/20 text-red-400 border-red-500/30";
+                if(book.type === "EPUB") badgeColor = "bg-emerald-500/20 text-emerald-400 border-emerald-500/30";
+
+                const coverStyle = book.coverUrl ? `background-image: url('${book.coverUrl}'); background-size: cover; background-position: center;` : '';
+
+                grid.innerHTML += `
+                    <div class="bg-slate-900/60 rounded-2xl p-4 border border-slate-800 transition hover:border-slate-700 cursor-pointer flex flex-col justify-between" onclick="launchReaderEngine('${book.id}')">
+                        <div class="aspect-[3/4] rounded-xl book-cover-gradient p-4 flex flex-col justify-between border border-white/5 shadow-md mb-3 relative overflow-hidden" style="${coverStyle}">
+                            ${book.coverUrl ? '<div class="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]"></div>' : ''}
+                            <span class="z-10 text-[10px] font-bold px-2 py-0.5 rounded border self-start ${badgeColor} bg-slate-950/80">${book.type}</span>
+                            <h3 class="z-10 text-xs font-bold text-white line-clamp-3 text-center bg-slate-950/70 p-1.5 rounded-lg backdrop-blur-xs break-words">${book.cleanTitle}</h3>
+                            <span class="z-10 text-[9px] text-slate-300 font-mono self-end bg-slate-950/80 px-1 rounded">${book.size}</span>
+                        </div>
+                        <button class="w-full py-1.5 text-center text-xs text-red-400 hover:bg-red-500/10 rounded-xl transition" onclick="deleteBook(event, '${book.id}')">
+                            <i class="fa-solid fa-trash-can ml-1"></i> حذف
+                        </button>
+                    </div>
+                `;
+            });
+        }
+
+        function deleteBook(event, bookId) {
+            event.stopPropagation();
+            importedFilesDatabase = importedFilesDatabase.filter(b => b.id !== bookId);
+            if (db) {
+                const transaction = db.transaction(["books"], "readwrite");
+                const store = transaction.objectStore("books");
+                store.delete(bookId).onsuccess = function() { renderLibrary(); };
+            }
+        }
+
+        async function launchReaderEngine(bookId) {
+            const book = importedFilesDatabase.find(b => b.id === bookId);
+            if (!book) return;
+
+            document.getElementById('reader-current-title').innerText = book.name;
+            const textBody = document.getElementById('text-body');
+            const spinner = document.getElementById('reader-loading-spinner');
+            
+            textBody.innerHTML = '';
+            spinner.classList.remove('hidden');
+            openReaderMode();
+
+            const fileReader = new FileReader();
+            fileReader.onload = async function(e) {
+                const arrayBuffer = e.target.result;
+
+                if (book.type === 'PDF') {
+                    const typedarray = new Uint8Array(arrayBuffer);
+                    pdfjsLib.getDocument({data: typedarray}).promise.then(async function(pdf) {
+                        document.getElementById('total-pages-span').innerText = pdf.numPages + " صفحة PDF";
+                        spinner.classList.add('hidden');
+                        
+                        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                            const page = await pdf.getPage(pageNum);
+                            const textContent = await page.getTextContent();
+                            const pageText = textContent.items.map(item => item.str).join(' ');
+                            injectParagraphsToReader(pageText);
+                        }
+                    }).catch(err => { 
+                        spinner.classList.add('hidden'); 
+                        textBody.innerHTML = `<p class="text-center text-red-400 text-xs p-6">فشل المحرك في معالجة ملف الـ PDF.</p>`;
+                    });
+                } 
+                else if (book.type === 'EPUB') {
+                    try {
+                        const zip = await JSZip.loadAsync(arrayBuffer);
+                        spinner.classList.add('hidden');
+                        
+                        const imageMap = {};
+                        const filePaths = Object.keys(zip.files);
+                        for(let path of filePaths) {
+                            if(path.endsWith('.jpg') || path.endsWith('.png') || path.endsWith('.jpeg') || path.endsWith('.webp')) {
+                                const base64Data = await zip.file(path).async("base64");
+                                const fileName = path.split('/').pop().toLowerCase();
+                                imageMap[fileName] = `data:image/jpeg;base64,${base64Data}`;
+                            }
+                        }
+
+                        const htmlFiles = [];
+                        zip.forEach((path, file) => { if(path.endsWith(".html") || path.endsWith(".xhtml")) htmlFiles.push(file); });
+                        htmlFiles.sort((a,b) => a.name.localeCompare(b.name));
+                        
+                        for(let f of htmlFiles) {
+                            let htmlContent = await f.async("text");
+                            let parser = new DOMParser();
+                            let parsedDoc = parser.parseFromString(htmlContent, 'text/html');
+                            
+                            parsedDoc.body.querySelectorAll('p, h1, h2, h3, img, image').forEach(el => {
+                                const tagName = el.tagName.toLowerCase();
+                                
+                                if (tagName === 'img' || tagName === 'image') {
+                                    const srcAttr = el.getAttribute('src') || el.getAttribute('href') || el.getAttribute('xlink:href') || "";
+                                    const imgFileName = srcAttr.split('/').pop().toLowerCase();
+                                    
+                                    if(imageMap[imgFileName]) {
+                                        const imgContainer = document.createElement('div');
+                                        imgContainer.className = "w-full max-w-md my-4 flex justify-center mx-auto";
+                                        imgContainer.innerHTML = `<img src="${imageMap[imgFileName]}" class="rounded-xl shadow-lg border border-slate-800/80 max-h-96 object-contain" alt="صورة الفص">`;
+                                        textBody.appendChild(imgContainer);
+                                    }
+                                } else {
+                                    if (el.textContent.trim().length > 1) {
+                                        injectParagraphsToReader(el.textContent);
+                                    }
+                                }
+                            });
+                        }
+                        document.getElementById('total-pages-span').innerText = "رواية مصورة ومنسقة جاهزة";
+                    } catch(err) {
+                        spinner.classList.add('hidden');
+                        textBody.innerHTML = `<p class="text-center text-red-400 text-xs p-6">حدث خطأ أثناء فك ومعالجة صور ونصوص الـ EPUB.</p>`;
+                    }
+                }
+                else if (book.type === 'DOCX') {
+                    JSZip.loadAsync(arrayBuffer).then(async function(zip) {
+                        spinner.classList.add('hidden');
+                        const xmlText = await zip.file("word/document.xml").async("text");
+                        const parser = new DOMParser();
+                        const xmlDoc = parser.parseFromString(xmlText, "text/xml");
+                        const paragraphsNodes = xmlDoc.getElementsByTagName("w:p");
+                        
+                        for (let i = 0; i < paragraphsNodes.length; i++) {
+                            let text = "";
+                            let textNodes = paragraphsNodes[i].getElementsByTagName("w:t");
+                            for (let j = 0; j < textNodes.length; j++) { text += textNodes[j].textContent; }
+                            if (text.trim().length > 0) injectParagraphsToReader(text);
+                        }
+                        document.getElementById('total-pages-span').innerText = "مستند Word جاهز";
+                    }).catch(() => { spinner.classList.add('hidden'); });
+                }
+                else {
+                    spinner.classList.add('hidden');
+                    let text = new TextDecoder('utf-8').decode(arrayBuffer);
+                    injectParagraphsToReader(text);
+                    document.getElementById('total-pages-span').innerText = "نص حر";
+                }
+            };
+            fileReader.readAsArrayBuffer(book.fileBlob);
+        }
+
+        function injectParagraphsToReader(fullText) {
+            const textBody = document.getElementById('text-body');
+            let paragraphs = fullText.split(/\n+/);
+            paragraphs.forEach(p => {
+                if (p.trim().length > 1) {
+                    const el = document.createElement('p');
+                    el.className = "text-justify indent-6 w-full max-w-2xl font-cairo";
+                    el.innerText = p.trim();
+                    el.style.fontSize = currentFontSize + 'px';
+                    textBody.appendChild(el);
+                }
+            });
+        }
+
+        function openReaderMode() {
+            document.getElementById('premium-reader').classList.remove('hidden');
+            document.getElementById('premium-reader').classList.add('flex');
+        }
+
+        function closeReaderMode() {
+            document.getElementById('premium-reader').classList.add('hidden');
+            document.getElementById('premium-reader').classList.remove('flex');
+        }
+
+        function toggleControlPanel() { document.getElementById('control-hud').classList.toggle('hidden'); }
+
+        function adjustFontSize(delta) {
+            currentFontSize = Math.max(14, Math.min(36, currentFontSize + delta));
+            document.getElementById('font-size-val').innerText = currentFontSize + 'px';
+            document.querySelectorAll('#text-body p').forEach(p => { p.style.fontSize = currentFontSize + 'px'; });
+        }
+
+        function handleReaderClick(event) {
+            if (event.target.closest('#control-hud') || event.target.closest('button') || event.target.closest('img')) return;
+            document.getElementById('premium-reader').classList.toggle('hide-tools');
+        }
+
+        window.onload = function() { 
+            initDatabase(); 
+            
+            // 🛠️ المحرك الذكي المدمج (Self-Generated Service Worker Blob)
+            if ('serviceWorker' in navigator) {
+                const swCode = `
+                    const CACHE_NAME = 'rawi-reader-v2';
+                    const ASSETS = [
+                        './index.html',
+                        'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4',
+                        'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap',
+                        'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
+                        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js',
+                        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js',
+                        'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
+                    ];
+                    self.addEventListener('install', e => {
+                        e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)));
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('activate', e => {
+                        e.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => k !== CACHE_NAME && caches.delete(k)))));
+                        self.clients.claim();
+                    });
+                    self.addEventListener('fetch', e => {
+                        e.respondWith(caches.match(e.request).then(res => res || fetch(e.request)));
+                    });
+                `;
+                
+                const blob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(blob);
+                
+                navigator.serviceWorker.register(swUrl)
+                .then(() => console.log('تم تفعيل محرك التشغيل والتثبيت الخلفي بنجاح!'))
+                .catch(err => console.log('خطأ في تشغيل المحرك:', err));
+            }
+        };
+    </script>
+</body>
+</html>
